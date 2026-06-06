@@ -1,4 +1,4 @@
-# CorpusActif — Design Spec
+# ActiActif — Design Spec
 
 Date : 2026-06-06  
 Inspiré par : analyse HAPI/IA (DRANE Normandie)  
@@ -8,7 +8,7 @@ Statut : validé par JF
 
 ## Contexte et positionnement
 
-CorpusActif est une app standalone PLAI permettant à un enseignant FWB de générer des activités différenciées à partir de son propre corpus (leçon, texte support) et d'un objectif d'apprentissage, adaptées au profil de l'élève (DYS, TDAH, allophone).
+ActiActif est une app standalone PLAI permettant à un enseignant FWB de générer des activités différenciées à partir de son propre corpus (leçon, texte support) et d'un objectif d'apprentissage, adaptées au profil de l'élève (DYS, TDAH, allophone).
 
 **Ce qui la distingue de HAPI/IA :**
 - Chaque activité est adaptée au profil de l'élève spécifié, pas seulement au niveau scolaire
@@ -16,8 +16,8 @@ CorpusActif est une app standalone PLAI permettant à un enseignant FWB de gén�
 - Le 20% humain (note personnelle) est structurel — jamais traité par l'IA, toujours présent dans l'export
 - Pas de compte, pas de base de données — persistance localStorage
 
-**Domaine :** `corpusactif.jfb4plai.com`  
-**Repo :** `jfb4plai/CorpusActif`
+**Domaine :** `ActiActif.jfb4plai.com`  
+**Repo :** `jfb4plai/ActiActif`
 
 ---
 
@@ -168,7 +168,7 @@ Deux liens : `drive.google.com` et `onedrive.live.com`. Pas d'intégration API.
 
 ## Persistance localStorage
 
-Clé : `corpusactif_session`  
+Clé : `ActiActif_session`  
 Contenu : `{ corpus, objectif, profil, parametres, resultats: { [type]: texte } }`  
 Sauvegarde : à chaque génération réussie.  
 Restauration : au chargement de la page, si session existante → bandeau "Reprendre votre dernière session ?" (oui / non / ignorer).
@@ -243,3 +243,4 @@ Chaque type d'activité appelle `/api/generate` avec `action: 'generate_activity
 - Intégration API Google Drive / OneDrive
 - Types d'activités supplémentaires (frise chronologique, carte interactive)
 - Export HTML/H5P interactif
+
