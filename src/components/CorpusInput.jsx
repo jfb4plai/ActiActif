@@ -1,5 +1,5 @@
 import { useState, useRef } from 'react'
-import extractFile from '../lib/extractFile'
+import { extractFile } from '../lib/extractFile'
 
 const MAX_WORDS_WARNING = 3000
 
