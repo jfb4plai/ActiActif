@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useRef } from 'react'
 import Header from './components/Header'
 import BandeauSession from './components/BandeauSession'
 import PanneauGauche from './components/PanneauGauche'
@@ -28,6 +28,17 @@ export default function App() {
   const [abortCtrl,        setAbortCtrl]        = useState(null)
   const [sessionEnAttente, setSessionEnAttente] = useState(null)
 
+  // ── Refs for stale-closure-safe persistSession ─────────────────────────────
+  const corpusRef     = useRef(corpus)
+  const objectifRef   = useRef(objectif)
+  const profilRef     = useRef(profil)
+  const parametresRef = useRef(parametres)
+
+  useEffect(() => { corpusRef.current     = corpus     }, [corpus])
+  useEffect(() => { objectifRef.current   = objectif   }, [objectif])
+  useEffect(() => { profilRef.current     = profil     }, [profil])
+  useEffect(() => { parametresRef.current = parametres }, [parametres])
+
   // ── Session restore ────────────────────────────────────────────────────────
   useEffect(() => {
     const saved = loadSession()
@@ -53,7 +64,13 @@ export default function App() {
   }
 
   function persistSession(updatedResultats) {
-    saveSession({ corpus, objectif, profil, parametres, resultats: updatedResultats })
+    saveSession({
+      corpus:     corpusRef.current,
+      objectif:   objectifRef.current,
+      profil:     profilRef.current,
+      parametres: parametresRef.current,
+      resultats:  updatedResultats,
+    })
   }
 
   // ── Panel navigation ───────────────────────────────────────────────────────
@@ -177,6 +194,7 @@ export default function App() {
             erreur={erreurIA}
             onAnnuler={handleAnnuler}
             onReessayer={handleReessayer}
+            onRetour={handleRetourPanel}
           />
         )
       case 'edition':
