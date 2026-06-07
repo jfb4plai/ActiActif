@@ -1,0 +1,11 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* Scrollbar discret */
+::-webkit-scrollbar { width: 6px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: #e8e8e8; border-radius: 3px; }
+
+/* radius utilitaire */
+.rounded-jfb { border-radius: 2px; }
