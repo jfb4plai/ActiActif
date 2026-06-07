@@ -66,7 +66,7 @@ export default function ProfilEleve({ profil, onProfilChange }) {
           style={{ borderRadius: '2px' }}
         />
         <p className="text-xs text-jfb-gris-cl">
-          Imprimé en bas du .docx sous "Note personnelle (confidentielle)".
+          Injecté dans le prompt IA uniquement — non imprimé dans le .docx.
         </p>
       </div>
     </section>

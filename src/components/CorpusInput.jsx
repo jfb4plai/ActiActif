@@ -38,7 +38,7 @@ export default function CorpusInput({ corpus, onCorpusChange }) {
         if (extractCache.current.has(file)) {
           parts.push(extractCache.current.get(file))
         } else {
-          const text = await extractFile(file)
+          const { text } = await extractFile(file)
           extractCache.current.set(file, text)
           parts.push(text)
         }
