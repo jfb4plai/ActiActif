@@ -8,12 +8,13 @@ Statut : validé par JF
 
 ## Contexte et positionnement
 
-ActiActif est une app standalone PLAI permettant à un enseignant FWB de générer des activités différenciées à partir de son propre corpus (leçon, texte support) et d'un objectif d'apprentissage, adaptées au profil de l'élève (DYS, TDAH, allophone).
+ActiActif est une app standalone PLAI permettant à un enseignant FWB de générer des activités différenciées à partir de son propre corpus (leçon, texte support) et d'un objectif d'apprentissage, adaptées aux besoins actuels de l'élève et à la fonction pédagogique visée (découverte, entraînement, remédiation, évaluation).
 
 **Ce qui la distingue de HAPI/IA :**
-- Chaque activité est adaptée au profil de l'élève spécifié, pas seulement au niveau scolaire
-- La référence RISS justifiant le choix pédagogique est visible pour chaque type d'activité
-- Le 20% humain (note personnelle) est structurel — jamais traité par l'IA, toujours présent dans l'export
+- L'activité est générée pour une **fonction pédagogique précise** dans une progression, pas juste un niveau scolaire
+- Le profil élève part d'un **besoin actuel** ("ce qu'il ne sait pas encore faire") avant les catégories diagnostiques
+- La référence RISS valide le **type d'activité** — pas la génération IA elle-même (distinction explicite)
+- Le 20% humain est structurel — jamais traité par l'IA, toujours présent dans l'export
 - Pas de compte, pas de base de données — persistance localStorage
 
 **Domaine :** `ActiActif.jfb4plai.com`  
@@ -59,9 +60,9 @@ Single page, pas de routing. Layout fixe desktop (responsive mobile : panneaux e
 State principal dans `App.jsx` :
 - `corpus` — texte extrait (string)
 - `objectif` — texte libre (string)
-- `profil` — `{ troubles: string[], texteLibre: string }`
+- `profil` — `{ besoinActuel: string, troubles: string[], texteLibre: string }`
 - `typeActif` — type sélectionné dans le panel (string | null)
-- `parametres` — `{ difficulte: 'allege'|'standard'|'enrichi', longueur: 'court'|'moyen'|'long', pictogrammes: boolean }`
+- `parametres` — `{ fonction: 'decouverte'|'entrainement'|'remediation'|'evaluation', difficulte: 'allege'|'standard'|'enrichi', longueur: 'court'|'moyen'|'long', pictogrammes: boolean }`
 - `panneauDroitEtat` — `'panel' | 'parametres' | 'generation' | 'edition'`
 - `resultatIA` — texte généré (string)
 - `notePersonnelle` — texte libre enseignant (string)
@@ -87,17 +88,25 @@ Placeholder : *"Ex. : L'élève sera capable d'identifier les causes de la Révo
 
 ### ProfilEleve
 
-**Checkboxes :**
+**Champ principal — besoin actuel (obligatoire) :**  
+Textarea 2 lignes, label : *"Qu'est-ce que cet élève ne sait pas encore faire ?"*  
+Placeholder : *"Ex. : Il ne parvient pas à distinguer cause et conséquence dans un texte. / Elle abandonne dès que la consigne dépasse 2 lignes."*
+
+Ce champ est injecté en priorité dans le prompt. Il remplace la logique diagnostic → adaptation par une logique besoin → ajustement, alignée avec la CUA (W4414205903).
+
+**Checkboxes — caractéristiques complémentaires (optionnel) :**
 - Dyslexie / Dysorthographie
 - Dyscalculie
 - TDAH
 - Allophone / FLE
 - Autre
 
-**Textarea libre** (toujours visible) :  
-Placeholder : *"Ce que vous seul savez : niveau réel, historique, contexte familial, progrès récents…"*
+Les checkboxes informent les **modificateurs techniques** du prompt (consignes courtes, segmentation, vocabulaire simplifié) mais ne définissent pas l'activité. Le besoin actuel prime.
 
-Ce texte libre est injecté dans le prompt IA comme contexte de personnalisation, en plus des checkboxes.
+**Textarea libre :**  
+Placeholder : *"Ce que vous seul savez : contexte familial, progrès récents, ce qui l'a bloqué la semaine dernière…"*
+
+Ce texte est injecté dans le prompt ET imprimé en note de bas de page dans le .docx.
 
 ---
 
@@ -111,33 +120,38 @@ Grille 4×2 de 8 cartes. Chaque carte :
 - 1 ligne de description
 - Badge référence RISS (cliquable → tooltip avec titre + auteur + année)
 
-| # | Type | Icône | Référence RISS |
-|---|------|-------|----------------|
-| 1 | QCM | ◉ | dumas-05106961 |
-| 2 | Vrai / Faux | ✓✗ | dumas-05106961 |
-| 3 | Texte à trous | __ | hal-05328870 |
-| 4 | Questions ouvertes | ? | dumas-03373267 |
-| 5 | Mise en ordre | ↕ | W4414205903 |
-| 6 | Appariement | ↔ | W4414205903 |
-| 7 | Résumé guidé | ¶ | dumas-01753333 |
-| 8 | Production guidée | ✎ | dumas-03373267 |
+| # | Type | Icône | Fonction pédagogique | Référence RISS |
+|---|------|-------|----------------------|----------------|
+| 1 | QCM | ◉ | Entraînement / Évaluation | dumas-05106961 |
+| 2 | Vrai / Faux | ✓✗ | Entraînement / Évaluation | dumas-05106961 |
+| 3 | Texte à trous | __ | Entraînement / Remédiation | hal-05328870 |
+| 4 | Questions ouvertes | ? | Découverte / Évaluation | dumas-03373267 |
+| 5 | Mise en ordre | ↕ | Découverte / Entraînement | W4414205903 |
+| 6 | Appariement | ↔ | Entraînement / Remédiation | W4414205903 |
+| 7 | Résumé guidé | ¶ | Entraînement / Évaluation | dumas-01753333 |
+| 8 | Production guidée | ✎ | Remédiation / Évaluation | dumas-03373267 |
 
-Clic sur une carte → `panneauDroitEtat = 'parametres'`, `typeActif = type`
+Chaque carte affiche la fonction pédagogique en badge coloré sous le nom — l'enseignant choisit par fonction visée, pas seulement par format.
+
+Clic sur une carte → `panneauDroitEtat = 'parametres'`, `typeActif = type`. La valeur `fonction` dans `parametres` est pré-sélectionnée sur la fonction principale de la carte (première valeur du badge), mais reste modifiable.
 
 ### ParametresGen (`état: 'parametres'`)
 
-3 contrôles :
+4 contrôles :
 
-| Paramètre | Contrôle | Valeurs |
-|-----------|----------|---------|
-| Difficulté | 3 boutons radio | Allégé / Standard / Enrichi |
-| Longueur | 3 boutons radio | Court / Moyen / Long |
-| Pictogrammes ARASAAC | Toggle | Oui / Non — v1 : mention textuelle dans le prompt ("suggère des pictogrammes ARASAAC pour les termes clés"), pas d'insertion d'images |
+| Paramètre | Contrôle | Valeurs | Impact |
+|-----------|----------|---------|--------|
+| **Fonction** | 4 boutons radio | Découverte / Entraînement / Remédiation / Évaluation | Change le niveau de guidage, la formulation des consignes, les critères de réussite |
+| Difficulté | 3 boutons radio | Allégé / Standard / Enrichi | Ajuste la complexité du contenu |
+| Longueur | 3 boutons radio | Court / Moyen / Long | Ajuste le nombre d'items |
+| Pictogrammes ARASAAC | Toggle | Oui / Non — v1 : mention textuelle dans le prompt, pas d'insertion d'images | Signale à l'IA d'inclure des suggestions de pictogrammes |
+
+La **Fonction** est le paramètre le plus structurant — il change la nature de l'activité plus que tout autre paramètre. Elle est pré-sélectionnée depuis le badge de la carte choisie mais toujours modifiable.
 
 Bouton "Générer" → `panneauDroitEtat = 'generation'`  
 Bouton "← Changer de type" → retour à `'panel'`
 
-**Rappel du profil coché** visible en haut des paramètres (lecture seule, lien vers panneau gauche pour modifier).
+**Rappel du profil** visible en haut des paramètres : besoin actuel + troubles cochés (lecture seule, lien vers panneau gauche pour modifier).
 
 ### GenerateurIA (`état: 'generation'`)
 
@@ -188,8 +202,10 @@ Chaque type d'activité appelle `/api/generate` avec `action: 'generate_activity
     type: 'qcm' | 'vrai_faux' | 'texte_trous' | 'questions_ouvertes' | 'mise_en_ordre' | 'appariement' | 'resume_guide' | 'production_guidee',
     corpus: '...',
     objectif: '...',
+    profil_besoin_actuel: '...',   // "ce qu'il ne sait pas encore faire"
     profil_troubles: ['dyslexie', 'tdah'],
     profil_libre: '...',
+    fonction: 'entrainement',      // découverte | entrainement | remediation | evaluation
     difficulte: 'standard',
     longueur: 'moyen',
     pictogrammes: false,
@@ -224,13 +240,15 @@ Chaque type d'activité appelle `/api/generate` avec `action: 'generate_activity
 
 ## Références RISS validées
 
-| Référence | Titre court | Usage dans l'app |
-|-----------|-------------|-----------------|
-| dumas-05106961 | IA et différenciation (maths, CE1, REP) — 2025 | QCM, Vrai/Faux |
-| hal-05328870 | IA générative et éducation — 2025 | Texte à trous |
-| dumas-03373267 | Évaluation formative et différenciation (langues) — 2021 | Questions ouvertes, Production guidée |
-| W4414205903 | CUA dans la formation des enseignants — 2025 | Mise en ordre, Appariement |
-| dumas-01753333 | Différenciation pédagogique et hétérogénéité — 2017 | Résumé guidé |
+> **Note importante** : ces références valident l'**efficacité pédagogique des types d'activités** listés. Elles ne valident pas la génération de ces activités par IA — cette distinction est affichée explicitement dans le tooltip de chaque badge RISS dans l'interface.
+
+| Référence | Titre court | Ce qui est validé |
+|-----------|-------------|------------------|
+| dumas-05106961 | IA et différenciation (maths, CE1, REP) — 2025 | Usage du QCM et V/F en différenciation |
+| hal-05328870 | IA générative et éducation — 2025 | Génération automatique d'exercices de complétion |
+| dumas-03373267 | Évaluation formative et différenciation (langues) — 2021 | Questions ouvertes et production guidée en différenciation |
+| W4414205903 | CUA dans la formation des enseignants — 2025 | Activités de mise en ordre et appariement (CUA) |
+| dumas-01753333 | Différenciation pédagogique et hétérogénéité — 2017 | Résumé guidé pour élèves en difficulté |
 
 ---
 
