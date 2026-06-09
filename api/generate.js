@@ -81,9 +81,11 @@ function buildModificateursProfil(ctx) {
 
   if (troubles.includes('dyslexie')) {
     mods.push('Consignes ≤ 10 mots. Phrases courtes. Pas de justification obligatoire.')
+    mods.push('Ajoute en fin d\'activité une section "CONSIGNE ACCESSIBLE:" : ≤ 8 mots, 1 seule action, aucun mot-lien (ensuite/puis/après/d\'abord), vocabulaire courant.')
   }
   if (troubles.includes('tdah')) {
     mods.push('Segmenter en micro-tâches. Minutage indicatif par tâche. 1 consigne par ligne.')
+    mods.push('Ajoute en fin d\'activité une section "CONSIGNE ACCESSIBLE:" : ≤ 8 mots, 1 seule action, aucun mot-lien, vocabulaire courant.')
   }
   if (troubles.includes('allophone')) {
     mods.push('Vocabulaire simplifié. Définir les termes clés entre parenthèses.')
@@ -114,6 +116,12 @@ function buildUserMessage(ctx) {
     enrichi:  'Enrichi (nuance, complexité, transfert)',
   }[ctx.difficulte] ?? ctx.difficulte
 
+  const etayageLabel = {
+    fort:   'Fort — amorces fournies, structure complète visible, exemples donnés, phrases à compléter plutôt qu\'à produire de zéro',
+    modere: 'Modéré — quelques repères et amorces, structure partielle, l\'élève doit encore construire une partie',
+    minime: 'Minime — consigne seule, l\'élève travaille en autonomie, aucune structure fournie',
+  }[ctx.etayage ?? 'modere']
+
   const longueurLabel = {
     court: ctx.type === 'qcm' ? '4–5 questions' : '2–3 items ou paragraphe court',
     moyen: ctx.type === 'qcm' ? '8–10 questions' : '5–6 items ou développement moyen',
@@ -134,10 +142,11 @@ ${ctx.objectif || '(non précisé)'}
 ${ctx.profil_besoin_actuel || '(non précisé)'}
 </profil_besoin_actuel>
 
-${ctx.profil_libre ? `<contexte_enseignant>\n${ctx.profil_libre}\n</contexte_enseignant>\n` : ''}<parametres>
+${ctx.profil_libre ? `<contexte_enseignant>\n${ctx.profil_libre}\n</contexte_enseignant>\n` : ''}${ctx.retour_terrain ? `<retour_terrain_precedent>\nL'enseignant a utilisé ce type d'activité et note : ${ctx.retour_terrain}\nTiens-en compte pour améliorer cette nouvelle génération.\n</retour_terrain_precedent>\n` : ''}<parametres>
 - Type d'activité : ${ctx.type}
 - Fonction : ${fonctionLabel}
-- Difficulté : ${difficulteLabel}
+- Difficulté du contenu : ${difficulteLabel}
+- Étayage : ${etayageLabel}
 - Longueur : ${longueurLabel}
 </parametres>
 
@@ -147,100 +156,115 @@ ${typeInstructions}`
 // ── Instructions spécifiques par type ────────────────────────────────────────
 
 function buildTypeInstructions(type, fonctionLabel) {
-  const base = `Génère directement l'activité, sans introduction. Respecte la fonction "${fonctionLabel}".`
+  const base = `Génère directement l'activité, sans introduction. Respecte la fonction "${fonctionLabel}". N'utilise aucun symbole Markdown (pas de **, *, #, |, ---, ni aucun autre balisage). Texte brut uniquement.`
 
   const instructions = {
     qcm: `${base}
 Format attendu :
-**[Titre ou consigne en une ligne]**
+
+[TITRE EN MAJUSCULES — une ligne]
 
 1. [Question]
    A. [Réponse]
    B. [Réponse]
    C. [Réponse]
    D. [Réponse]
-   *(Réponse correcte : [lettre])*
+   Réponse correcte : [lettre]
 
 Répète pour chaque question. Les distracteurs doivent être plausibles, ancrés dans le corpus.`,
 
     vrai_faux: `${base}
 Format attendu :
-**[Titre ou consigne en une ligne]**
 
-1. [Affirmation] — Vrai / Faux
-   *(Réponse : [Vrai ou Faux] — [justification courte facultative selon la fonction])*
+[TITRE EN MAJUSCULES — une ligne]
+
+1. [Affirmation]  —  Vrai / Faux
+   Réponse : [Vrai ou Faux] — [justification courte facultative selon la fonction]
 
 Répète pour chaque item. Les affirmations fausses doivent être ancrées dans une erreur fréquente liée au besoin élève.`,
 
     texte_trous: `${base}
 Format attendu :
-**[Consigne en une ligne]**
+
+[CONSIGNE EN MAJUSCULES — une ligne]
 
 [Texte avec les mots à compléter remplacés par ____]
 
-**Mots à placer :** [liste des mots en désordre]
+Mots à placer : [liste des mots en désordre, séparés par des virgules]
 
 Les trous ciblent les concepts directement liés à l'objectif. Ne pas créer de trous sur des mots outils.`,
 
     questions_ouvertes: `${base}
 Format attendu :
-**[Consigne générale si nécessaire]**
+
+[CONSIGNE GÉNÉRALE EN MAJUSCULES si nécessaire]
 
 1. [Question]
-   *Piste de réponse attendue (pour l'enseignant) : [brève indication]*
+   Piste de réponse (pour l'enseignant) : [brève indication]
 
 Répète pour chaque question. Adapter le niveau de guidage à la fonction (découverte = question décomposée, évaluation = question plus ouverte).`,
 
     mise_en_ordre: `${base}
 Format attendu :
-**[Consigne en une ligne]**
+
+[CONSIGNE EN MAJUSCULES — une ligne]
 
 Éléments à remettre dans l'ordre (présentés en désordre) :
 - [élément]
 - [élément]
 - ...
 
-*Ordre correct : [numéros ou lettres]*
+Ordre correct : [numéros ou lettres séparés par des virgules]
 
-Les éléments doivent former une progression logique ancrée dans le corpus (chronologie, causalité, étapes d'un procédé…).`,
+Les éléments doivent former une progression logique ancrée dans le corpus (chronologie, causalité, étapes d'un procédé).`,
 
     appariement: `${base}
-Format attendu :
-**[Consigne en une ligne]**
+Format OBLIGATOIRE — respecté à la lettre, sera parsé automatiquement pour générer un tableau Word :
 
-Colonne A (à associer) | Colonne B (définitions / exemples)
-[terme 1]              | [définition ou exemple]
-[terme 2]              | [définition ou exemple]
-...
+CONSIGNE: [consigne en une ligne]
 
-*Corrigé : [liste des paires correctes]*
+TERME: [terme 1]
+DEFINITION: [définition ou exemple 1]
 
-Les termes de la colonne A doivent être directement issus du corpus ou de l'objectif.`,
+TERME: [terme 2]
+DEFINITION: [définition ou exemple 2]
+
+(continuer ainsi — un bloc TERME/DEFINITION par paire, ligne vide entre chaque paire)
+
+CORRIGE: [liste des associations correctes, ex. : terme1 → définition2, terme2 → définition1, ...]
+
+Règles strictes : commencer par "CONSIGNE:", une ligne vide avant chaque bloc TERME/DEFINITION, terminer par "CORRIGE:". Aucun autre texte. Les termes doivent être issus du corpus ou de l'objectif.`,
 
     resume_guide: `${base}
 Format attendu :
-**[Consigne en une ligne]**
+
+[CONSIGNE EN MAJUSCULES — une ligne]
 
 Complète ce résumé en t'appuyant sur le texte :
 
 [Texte partiel avec des espaces à compléter indiqués par des crochets vides ou des questions guidantes]
 
-*[Pour l'enseignant — points attendus : liste]*
+Pour l'enseignant — points attendus :
+- [point 1]
+- [point 2]
 
 Le cadre fourni doit réduire la charge cognitive : phrases amorces, structure visible, nombre de mots suggéré si pertinent.`,
 
     production_guidee: `${base}
 Format attendu :
-**[Consigne en une ligne]**
 
-**Structure à suivre :**
+[CONSIGNE EN MAJUSCULES — une ligne]
+
+Structure à suivre :
 1. [Étape ou paragraphe avec consigne précise]
 2. [Étape suivante]
 ...
 
-**Ressources autorisées :** [liste si pertinent selon le corpus]
+Ressources autorisées : [liste si pertinent selon le corpus]
 
-*[Pour l'enseignant — critères de réussite : liste]*
+Pour l'enseignant — critères de réussite :
+- [critère 1]
+- [critère 2]
 
 La structure doit scaffolder sans remplacer la production. L'élève écrit, le cadre guide.`,
   }

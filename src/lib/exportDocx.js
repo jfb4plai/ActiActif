@@ -1,4 +1,5 @@
-import { Document, Packer, Paragraph, TextRun, HeadingLevel, AlignmentType } from 'docx'
+import { Document, Packer, Paragraph, TextRun, HeadingLevel, AlignmentType,
+         Table, TableRow, TableCell, BorderStyle, WidthType, ShadingType } from 'docx'
 import { saveAs } from 'file-saver'
 import { TYPES_ACTIVITE, FONCTIONS } from './constants'
 
@@ -78,11 +79,14 @@ export async function exportActiviteDocx({
 
         new Paragraph({ text: '' }),
 
-        // Activity content — one Word paragraph per line
-        ...resultat.split('\n').map(line =>
-          new Paragraph({
-            children: [new TextRun({ text: line || ' ', size: 24 })],
-          })
+        // Activity content
+        ...(typeActif === 'appariement'
+          ? buildAppariementContent(resultat)
+          : resultat.split('\n').map(line =>
+              new Paragraph({
+                children: [new TextRun({ text: line || ' ', size: 24 })],
+              })
+            )
         ),
 
         // Note personnelle
@@ -121,4 +125,97 @@ export async function exportActiviteDocx({
   const blob = await Packer.toBlob(doc)
   const filename = `actiactif-${typeActif}-${parametres.fonction}-${date.replace(/ /g, '-')}.docx`
   saveAs(blob, filename)
+}
+
+// ── Appariement : parser TERME/DEFINITION → tableau Word 2 colonnes ──────────
+
+function buildAppariementContent(resultat) {
+  const lines  = resultat.split('\n')
+  const result = []
+  const pairs  = []
+  let   corrige = null
+
+  for (const line of lines) {
+    const trimmed = line.trim()
+    if (trimmed.startsWith('CONSIGNE:')) {
+      const consigne = trimmed.slice('CONSIGNE:'.length).trim()
+      result.push(new Paragraph({
+        children: [new TextRun({ text: consigne, bold: true, size: 24 })],
+        spacing: { after: 160 },
+      }))
+    } else if (trimmed.startsWith('TERME:')) {
+      pairs.push({ terme: trimmed.slice('TERME:'.length).trim(), definition: '' })
+    } else if (trimmed.startsWith('DEFINITION:') && pairs.length > 0) {
+      pairs[pairs.length - 1].definition = trimmed.slice('DEFINITION:'.length).trim()
+    } else if (trimmed.startsWith('CORRIGE:')) {
+      corrige = trimmed.slice('CORRIGE:'.length).trim()
+    }
+  }
+
+  if (pairs.length === 0) {
+    // Fallback : aucun marqueur trouvé → texte brut ligne par ligne
+    return resultat.split('\n').map(line =>
+      new Paragraph({ children: [new TextRun({ text: line || ' ', size: 24 })] })
+    )
+  }
+
+  const border  = { style: BorderStyle.SINGLE, size: 1, color: 'CCCCCC' }
+  const borders = { top: border, bottom: border, left: border, right: border }
+  const colW    = 4500
+
+  const headerRow = new TableRow({
+    children: [
+      new TableCell({
+        borders,
+        width: { size: colW, type: WidthType.DXA },
+        shading: { fill: 'FFE8F4', type: ShadingType.CLEAR },
+        margins: { top: 80, bottom: 80, left: 120, right: 120 },
+        children: [new Paragraph({ children: [new TextRun({ text: 'Terme', bold: true, size: 22 })] })],
+      }),
+      new TableCell({
+        borders,
+        width: { size: colW, type: WidthType.DXA },
+        shading: { fill: 'FFE8F4', type: ShadingType.CLEAR },
+        margins: { top: 80, bottom: 80, left: 120, right: 120 },
+        children: [new Paragraph({ children: [new TextRun({ text: 'Définition / Exemple', bold: true, size: 22 })] })],
+      }),
+    ],
+  })
+
+  const dataRows = pairs.map(({ terme, definition }) =>
+    new TableRow({
+      children: [
+        new TableCell({
+          borders,
+          width: { size: colW, type: WidthType.DXA },
+          margins: { top: 80, bottom: 80, left: 120, right: 120 },
+          children: [new Paragraph({ children: [new TextRun({ text: terme, size: 22 })] })],
+        }),
+        new TableCell({
+          borders,
+          width: { size: colW, type: WidthType.DXA },
+          margins: { top: 80, bottom: 80, left: 120, right: 120 },
+          children: [new Paragraph({ children: [new TextRun({ text: definition, size: 22 })] })],
+        }),
+      ],
+    })
+  )
+
+  result.push(new Table({
+    width: { size: colW * 2, type: WidthType.DXA },
+    columnWidths: [colW, colW],
+    rows: [headerRow, ...dataRows],
+  }))
+
+  if (corrige) {
+    result.push(new Paragraph({ text: '' }))
+    result.push(new Paragraph({
+      children: [
+        new TextRun({ text: 'Corrigé : ', bold: true, size: 20, color: GRAY_TEXT }),
+        new TextRun({ text: corrige, size: 20, color: GRAY_TEXT }),
+      ],
+    }))
+  }
+
+  return result
 }

@@ -1,12 +1,20 @@
 import { useState } from 'react'
 import { exportActiviteDocx } from '../lib/exportDocx'
 
-export default function ExportBar({ typeActif, profil, parametres, resultat, notePersonnelle, objectif }) {
-  const [exporte, setExporte] = useState(false)
-  const [erreur,  setErreur]  = useState(null)
+export default function ExportBar({ typeActif, profil, parametres, resultat, resultatOriginal, notePersonnelle, objectif }) {
+  const [exporte,    setExporte]    = useState(false)
+  const [erreur,     setErreur]     = useState(null)
+  const [confirme,   setConfirme]   = useState(false)
+
+  const nonModifie = resultat === resultatOriginal
 
   async function handleExport() {
+    if (nonModifie && !confirme) {
+      setConfirme(true)
+      return
+    }
     setErreur(null)
+    setConfirme(false)
     try {
       await exportActiviteDocx({ typeActif, profil, parametres, resultat, notePersonnelle, objectif })
       setExporte(true)
@@ -17,6 +25,14 @@ export default function ExportBar({ typeActif, profil, parametres, resultat, not
 
   return (
     <div className="flex flex-col gap-3">
+      {confirme && (
+        <div
+          className="bg-orange-50 border border-orange-200 text-orange-800 text-sm p-3"
+          style={{ borderRadius: '2px' }}
+        >
+          Vous exportez le résultat brut de l'IA, sans personnalisation. Cliquez à nouveau sur "Exporter" pour confirmer.
+        </div>
+      )}
       <button
         onClick={handleExport}
         className="px-5 py-2.5 bg-jfb-noir text-white text-sm font-semibold hover:bg-jfb-noir-doux transition-colors"

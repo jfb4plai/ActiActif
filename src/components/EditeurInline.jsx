@@ -2,11 +2,12 @@ import { TYPES_ACTIVITE } from '../lib/constants'
 import ExportBar from './ExportBar'
 
 export default function EditeurInline({
-  typeActif, profil, parametres, resultat, onChangeResultat,
-  notePersonnelle, onChangeNote, corpus, objectif,
+  typeActif, profil, parametres, resultat, resultatOriginal, onChangeResultat,
+  notePersonnelle, onChangeNote, retourTerrain, onChangeRetour, corpus, objectif,
   onRegenerer, onRetour,
 }) {
-  const type = TYPES_ACTIVITE.find(t => t.id === typeActif)
+  const type        = TYPES_ACTIVITE.find(t => t.id === typeActif)
+  const nonModifie  = resultat === resultatOriginal
 
   return (
     <div className="flex flex-col gap-5 max-w-2xl">
@@ -27,6 +28,27 @@ export default function EditeurInline({
           ← Changer de type
         </button>
       </div>
+
+      {/* Biais IA sur les troubles — visible si profil contient des troubles */}
+      {profil.troubles?.length > 0 && (
+        <div
+          className="bg-blue-50 border border-blue-200 text-blue-800 text-xs p-2 leading-snug"
+          style={{ borderRadius: '2px' }}
+        >
+          L'IA peut reproduire des représentations stéréotypées des troubles. Vérifiez que la formulation respecte la réalité de cet élève, pas un profil-type.
+        </div>
+      )}
+
+      {/* Rappel 80/20 — visible tant que le texte n'a pas été modifié */}
+      {nonModifie && (
+        <div
+          className="bg-orange-50 border border-orange-200 text-orange-800 text-sm p-3 leading-snug"
+          style={{ borderRadius: '2px' }}
+        >
+          <span className="font-semibold">Vos 20% manquent encore.</span>{' '}
+          Ce texte est tel que l'IA l'a produit. Modifiez-le avant d'exporter : ajoutez votre contexte classe, vos formulations, ce que vous seul savez de cet élève.
+        </div>
+      )}
 
       {/* Éditeur principal — résultat IA éditable */}
       <textarea
@@ -51,6 +73,21 @@ export default function EditeurInline({
         />
       </div>
 
+      {/* Retour terrain — injecté dans la prochaine génération */}
+      <div className="flex flex-col gap-1">
+        <label className="text-xs font-semibold text-jfb-gris uppercase tracking-wide">
+          Retour après usage en classe
+        </label>
+        <textarea
+          value={retourTerrain}
+          onChange={e => onChangeRetour(e.target.value)}
+          placeholder="Ce qui a fonctionné, ce qui a bloqué. Sera pris en compte à la prochaine génération pour ce type d'activité."
+          rows={2}
+          className="w-full resize-y bg-jfb-subtil border border-jfb-bordure text-sm text-jfb-gris p-2 placeholder-jfb-gris-cl focus:outline-none focus:border-jfb-rose"
+          style={{ borderRadius: '2px' }}
+        />
+      </div>
+
       {/* Actions */}
       <div className="flex gap-3">
         <button
@@ -68,6 +105,7 @@ export default function EditeurInline({
         profil={profil}
         parametres={parametres}
         resultat={resultat}
+        resultatOriginal={resultatOriginal}
         notePersonnelle={notePersonnelle}
         objectif={objectif}
       />

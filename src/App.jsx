@@ -22,8 +22,10 @@ export default function App() {
   const [parametres,       setParametres]       = useState(PARAMETRES_DEFAUT)
   const [panneauEtat,      setPanneauEtat]      = useState('panel')
   const [resultatIA,       setResultatIA]       = useState('')
+  const [resultatOriginal, setResultatOriginal] = useState('')
   const [notePersonnelle,  setNotePersonnelle]  = useState('')
   const [resultats,        setResultats]        = useState({})
+  const [retoursTerrain,   setRetoursTerrain]   = useState({})
   const [erreurIA,         setErreurIA]         = useState(null)
   const [abortCtrl,        setAbortCtrl]        = useState(null)
   const [sessionEnAttente, setSessionEnAttente] = useState(null)
@@ -54,7 +56,8 @@ export default function App() {
     if (s.objectif)   setObjectif(s.objectif)
     if (s.profil)     setProfil(s.profil)
     if (s.parametres) setParametres(s.parametres)
-    if (s.resultats)  setResultats(s.resultats)
+    if (s.resultats)       setResultats(s.resultats)
+    if (s.retoursTerrain)  setRetoursTerrain(s.retoursTerrain)
     setSessionEnAttente(null)
   }
 
@@ -63,14 +66,24 @@ export default function App() {
     setSessionEnAttente(null)
   }
 
-  function persistSession(updatedResultats) {
+  const retoursTerainRef = useRef(retoursTerrain)
+  useEffect(() => { retoursTerainRef.current = retoursTerrain }, [retoursTerrain])
+
+  function persistSession(updatedResultats, updatedRetours) {
     saveSession({
-      corpus:     corpusRef.current,
-      objectif:   objectifRef.current,
-      profil:     profilRef.current,
-      parametres: parametresRef.current,
-      resultats:  updatedResultats,
+      corpus:         corpusRef.current,
+      objectif:       objectifRef.current,
+      profil:         profilRef.current,
+      parametres:     parametresRef.current,
+      resultats:      updatedResultats,
+      retoursTerrain: updatedRetours ?? retoursTerainRef.current,
     })
+  }
+
+  function handleRetourTerrainChange(retour) {
+    const updated = { ...retoursTerrain, [typeActif]: retour }
+    setRetoursTerrain(updated)
+    persistSession(resultats, updated)
   }
 
   // ── Panel navigation ───────────────────────────────────────────────────────
@@ -90,7 +103,7 @@ export default function App() {
   function handleRetourPanelFromEdition() {
     const updated = { ...resultats, [typeActif]: resultatIA }
     setResultats(updated)
-    persistSession(updated)
+    persistSession(updated, undefined)
     setPanneauEtat('panel')
     setTypeActif(null)
   }
@@ -121,6 +134,8 @@ export default function App() {
             difficulte: parametres.difficulte,
             longueur: parametres.longueur,
             pictogrammes: parametres.pictogrammes,
+            etayage: parametres.etayage ?? 'modere',
+            retour_terrain: retoursTerrain[typeActif] ?? '',
           },
         }),
       })
@@ -135,9 +150,10 @@ export default function App() {
       if (!text) throw new Error('Réponse inattendue — réessayez')
 
       setResultatIA(text)
+      setResultatOriginal(text)
       const updated = { ...resultats, [typeActif]: text }
       setResultats(updated)
-      persistSession(updated)
+      persistSession(updated, undefined)
       setPanneauEtat('edition')
 
     } catch (err) {
@@ -204,9 +220,12 @@ export default function App() {
             profil={profil}
             parametres={parametres}
             resultat={resultatIA}
+            resultatOriginal={resultatOriginal}
             onChangeResultat={setResultatIA}
             notePersonnelle={notePersonnelle}
             onChangeNote={setNotePersonnelle}
+            retourTerrain={retoursTerrain[typeActif] ?? ''}
+            onChangeRetour={handleRetourTerrainChange}
             corpus={corpus}
             objectif={objectif}
             onRegenerer={handleRegenerer}

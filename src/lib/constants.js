@@ -7,9 +7,9 @@ export const TYPES_ACTIVITE = [
     icone: '◉',
     description: 'Questions à choix multiple avec distracteurs',
     fonctions: ['entrainement', 'evaluation'],
-    rissId: 'dumas-05106961',
-    rissLabel: 'IA et différenciation (CE1/REP, 2025)',
-    rissNote: "Valide l'efficacité pédagogique du QCM en différenciation — pas la génération IA.",
+    rissId: 'dumas-01814717',
+    rissLabel: 'Pédagogie différenciée et hétérogénéité (Cordonnier, 2018)',
+    rissNote: "Cite le QCM parmi les formats de compréhension différenciée — validé dans un contexte lycée FLE, pas spécifique à la génération IA.",
   },
   {
     id: 'vrai_faux',
@@ -17,9 +17,9 @@ export const TYPES_ACTIVITE = [
     icone: '✓✗',
     description: 'Affirmations à valider ou réfuter',
     fonctions: ['entrainement', 'evaluation'],
-    rissId: 'dumas-05106961',
-    rissLabel: 'IA et différenciation (CE1/REP, 2025)',
-    rissNote: "Valide l'efficacité pédagogique du Vrai/Faux en différenciation — pas la génération IA.",
+    rissId: 'dumas-01814717',
+    rissLabel: 'Pédagogie différenciée et hétérogénéité (Cordonnier, 2018)',
+    rissNote: "Cite le vrai/faux parmi les formats de compréhension différenciée — validé dans un contexte lycée FLE, pas spécifique à la génération IA.",
   },
   {
     id: 'texte_trous',
@@ -27,9 +27,9 @@ export const TYPES_ACTIVITE = [
     icone: '__',
     description: 'Complétion de texte lacunaire',
     fonctions: ['entrainement', 'remediation'],
-    rissId: 'hal-05328870',
-    rissLabel: 'IA générative et éducation (2025)',
-    rissNote: "Valide la génération d'exercices de complétion — référence directe au type d'activité, pas à l'IA.",
+    rissId: 'dumas-01402010',
+    rissLabel: 'Différenciation numérique et compréhension en lecture (Pistolet, 2016)',
+    rissNote: "Utilise le texte lacunaire comme format différencié pour les élèves les plus en difficulté — validé sur le terrain, primaire.",
   },
   {
     id: 'questions_ouvertes',
@@ -47,9 +47,9 @@ export const TYPES_ACTIVITE = [
     icone: '↕',
     description: 'Séquencer des éléments dans le bon ordre',
     fonctions: ['decouverte', 'entrainement'],
-    rissId: 'W4414205903',
-    rissLabel: 'CUA dans la formation des enseignants (2025)',
-    rissNote: 'Valide les activités de mise en ordre dans un cadre CUA — pas la génération IA.',
+    rissId: 'dumas-01402010',
+    rissLabel: 'Différenciation numérique et compréhension en lecture (Pistolet, 2016)',
+    rissNote: "Mentionne la chronologie des événements comme compétence de lecture différenciée — appuie la remise en ordre, sans l'étudier comme activité autonome.",
   },
   {
     id: 'appariement',
@@ -57,9 +57,9 @@ export const TYPES_ACTIVITE = [
     icone: '↔',
     description: 'Associer des éléments deux à deux',
     fonctions: ['entrainement', 'remediation'],
-    rissId: 'W4414205903',
-    rissLabel: 'CUA dans la formation des enseignants (2025)',
-    rissNote: "Valide les activités d'appariement dans un cadre CUA — pas la génération IA.",
+    rissId: 'dumas-02535815',
+    rissLabel: 'Évaluation adaptée élèves dys — technologie cycle 4 (Nonnenmacher, 2018)',
+    rissNote: "Valide l'activité relier/associer (terme à définition) comme format d'évaluation adapté aux élèves dys.",
   },
   {
     id: 'resume_guide',
@@ -67,9 +67,9 @@ export const TYPES_ACTIVITE = [
     icone: '¶',
     description: 'Synthèse structurée avec cadre fourni',
     fonctions: ['entrainement', 'evaluation'],
-    rissId: 'dumas-01753333',
-    rissLabel: 'Différenciation et hétérogénéité (2017)',
-    rissNote: 'Valide le résumé guidé pour élèves en difficulté — pas la génération IA.',
+    rissId: 'dumas-01402010',
+    rissLabel: 'Différenciation numérique et compréhension en lecture (Pistolet, 2016)',
+    rissNote: "Valide les résumés partiels par étapes comme scaffold de compréhension différenciée — base du résumé guidé.",
   },
   {
     id: 'production_guidee',
@@ -110,6 +110,12 @@ export const DIFFICULTES = [
   { id: 'enrichi',  label: 'Enrichi' },
 ]
 
+export const ETAYAGES = [
+  { id: 'fort',    label: 'Fort' },
+  { id: 'modere',  label: 'Modéré' },
+  { id: 'minime',  label: 'Minime' },
+]
+
 export const LONGUEURS = [
   { id: 'court', label: 'Court' },
   { id: 'moyen', label: 'Moyen' },
@@ -122,6 +128,7 @@ export const PARAMETRES_DEFAUT = {
   fonction:     'entrainement',
   difficulte:   'standard',
   longueur:     'moyen',
+  etayage:      'modere',
   pictogrammes: false,
 }
 

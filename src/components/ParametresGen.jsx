@@ -1,4 +1,4 @@
-import { TYPES_ACTIVITE, FONCTIONS, DIFFICULTES, LONGUEURS } from '../lib/constants'
+import { TYPES_ACTIVITE, FONCTIONS, DIFFICULTES, LONGUEURS, ETAYAGES } from '../lib/constants'
 
 function RadioGroup({ label, options, value, onChange }) {
   return (
@@ -78,10 +78,17 @@ export default function ParametresGen({
       />
 
       <RadioGroup
-        label="Difficulté"
+        label="Difficulté du contenu"
         options={DIFFICULTES}
         value={parametres.difficulte}
         onChange={v => update('difficulte', v)}
+      />
+
+      <RadioGroup
+        label="Étayage"
+        options={ETAYAGES}
+        value={parametres.etayage ?? 'modere'}
+        onChange={v => update('etayage', v)}
       />
 
       <RadioGroup
