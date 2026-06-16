@@ -160,28 +160,33 @@ function buildTypeInstructions(type, fonctionLabel) {
 
   const instructions = {
     qcm: `${base}
-Format attendu :
+Format OBLIGATOIRE — respecté à la lettre, sera parsé pour séparer la version élève du corrigé :
 
-[TITRE EN MAJUSCULES — une ligne]
+TITRE: [titre en majuscules]
 
-1. [Question]
-   A. [Réponse]
-   B. [Réponse]
-   C. [Réponse]
-   D. [Réponse]
-   Réponse correcte : [lettre]
+QUESTION: [texte de la question]
+A. [option]
+B. [option]
+C. [option]
+D. [option]
+BONNE_REPONSE: [lettre seule, ex. B]
 
-Répète pour chaque question. Les distracteurs doivent être plausibles, ancrés dans le corpus.`,
+(répéter un bloc QUESTION/options/BONNE_REPONSE par question, ligne vide entre chaque bloc)
+
+Règles : distracteurs plausibles ancrés dans le corpus. Aucun autre texte en dehors des blocs.`,
 
     vrai_faux: `${base}
-Format attendu :
+Format OBLIGATOIRE — respecté à la lettre, sera parsé pour séparer la version élève du corrigé :
 
-[TITRE EN MAJUSCULES — une ligne]
+TITRE: [titre en majuscules]
 
-1. [Affirmation]  —  Vrai / Faux
-   Réponse : [Vrai ou Faux] — [justification courte facultative selon la fonction]
+AFFIRMATION: [texte de l'affirmation]
+REPONSE: [Vrai ou Faux]
+JUSTIFICATION: [explication courte — pourquoi c'est vrai ou faux, ancrée dans le corpus]
 
-Répète pour chaque item. Les affirmations fausses doivent être ancrées dans une erreur fréquente liée au besoin élève.`,
+(répéter un bloc AFFIRMATION/REPONSE/JUSTIFICATION par item, ligne vide entre chaque bloc)
+
+Règles : les affirmations fausses ciblent une erreur fréquente liée au besoin élève. Aucun autre texte.`,
 
     texte_trous: `${base}
 Format attendu :

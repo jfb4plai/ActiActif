@@ -82,6 +82,10 @@ export async function exportActiviteDocx({
         // Activity content
         ...(typeActif === 'appariement'
           ? buildAppariementContent(resultat)
+          : typeActif === 'vrai_faux'
+          ? buildVraiFauxContent(resultat)
+          : typeActif === 'qcm'
+          ? buildQcmContent(resultat)
           : resultat.split('\n').map(line =>
               new Paragraph({
                 children: [new TextRun({ text: line || ' ', size: 24 })],
@@ -216,6 +220,162 @@ function buildAppariementContent(resultat) {
       ],
     }))
   }
+
+  return result
+}
+
+// ── Vrai / Faux : parser AFFIRMATION/REPONSE/JUSTIFICATION → version élève + corrigé ──
+
+function buildVraiFauxContent(resultat) {
+  const lines = resultat.split('\n')
+  const items = []
+  let titre = null
+  let current = null
+
+  for (const line of lines) {
+    const t = line.trim()
+    if (t.startsWith('TITRE:')) {
+      titre = t.slice('TITRE:'.length).trim()
+    } else if (t.startsWith('AFFIRMATION:')) {
+      if (current) items.push(current)
+      current = { affirmation: t.slice('AFFIRMATION:'.length).trim(), reponse: '', justification: '' }
+    } else if (t.startsWith('REPONSE:') && current) {
+      current.reponse = t.slice('REPONSE:'.length).trim()
+    } else if (t.startsWith('JUSTIFICATION:') && current) {
+      current.justification = t.slice('JUSTIFICATION:'.length).trim()
+    }
+  }
+  if (current) items.push(current)
+
+  if (items.length === 0) {
+    return resultat.split('\n').map(line =>
+      new Paragraph({ children: [new TextRun({ text: line || ' ', size: 24 })] })
+    )
+  }
+
+  const result = []
+
+  if (titre) {
+    result.push(new Paragraph({
+      children: [new TextRun({ text: titre, bold: true, size: 26 })],
+      spacing: { after: 200 },
+    }))
+  }
+
+  // Version élève — affirmations numérotées + Vrai / Faux à entourer
+  result.push(new Paragraph({
+    children: [new TextRun({ text: 'Entoure Vrai ou Faux.', italics: true, size: 22, color: GRAY_TEXT })],
+    spacing: { after: 160 },
+  }))
+
+  items.forEach((item, i) => {
+    result.push(new Paragraph({
+      children: [new TextRun({ text: `${i + 1}.  ${item.affirmation}`, size: 24 })],
+      spacing: { after: 60 },
+    }))
+    result.push(new Paragraph({
+      children: [new TextRun({ text: '        Vrai   —   Faux', size: 22, color: '888888' })],
+      spacing: { after: 200 },
+    }))
+  })
+
+  // Séparateur corrigé
+  result.push(new Paragraph({ text: '' }))
+  result.push(new Paragraph({
+    children: [new TextRun({
+      text: 'CORRIGÉ — à conserver par l\'enseignant',
+      bold: true, size: 20, color: GRAY_TEXT,
+    })],
+    border: { top: { style: BorderStyle.SINGLE, size: 1, color: 'CCCCCC' } },
+    spacing: { before: 160, after: 120 },
+  }))
+
+  items.forEach((item, i) => {
+    result.push(new Paragraph({
+      children: [
+        new TextRun({ text: `${i + 1}.  `, bold: true, size: 20, color: GRAY_TEXT }),
+        new TextRun({ text: `${item.reponse}`, bold: true, size: 20, color: item.reponse === 'Vrai' ? '0a9370' : 'e53e3e' }),
+        item.justification
+          ? new TextRun({ text: ` — ${item.justification}`, size: 20, color: GRAY_TEXT })
+          : new TextRun({ text: '' }),
+      ],
+      spacing: { after: 80 },
+    }))
+  })
+
+  return result
+}
+
+// ── QCM : parser QUESTION/BONNE_REPONSE → version élève + corrigé ──────────────────
+
+function buildQcmContent(resultat) {
+  const lines = resultat.split('\n')
+  const questions = []
+  let titre = null
+  let current = null
+
+  for (const line of lines) {
+    const t = line.trim()
+    if (t.startsWith('TITRE:')) {
+      titre = t.slice('TITRE:'.length).trim()
+    } else if (t.startsWith('QUESTION:')) {
+      if (current) questions.push(current)
+      current = { question: t.slice('QUESTION:'.length).trim(), options: [], bonne_reponse: '' }
+    } else if (/^[A-D]\./.test(t) && current) {
+      current.options.push(t)
+    } else if (t.startsWith('BONNE_REPONSE:') && current) {
+      current.bonne_reponse = t.slice('BONNE_REPONSE:'.length).trim()
+    }
+  }
+  if (current) questions.push(current)
+
+  if (questions.length === 0) {
+    return resultat.split('\n').map(line =>
+      new Paragraph({ children: [new TextRun({ text: line || ' ', size: 24 })] })
+    )
+  }
+
+  const result = []
+
+  if (titre) {
+    result.push(new Paragraph({
+      children: [new TextRun({ text: titre, bold: true, size: 26 })],
+      spacing: { after: 200 },
+    }))
+  }
+
+  // Version élève — questions + options, sans réponses
+  questions.forEach((q, i) => {
+    result.push(new Paragraph({
+      children: [new TextRun({ text: `${i + 1}.  ${q.question}`, size: 24, bold: true })],
+      spacing: { after: 80 },
+    }))
+    q.options.forEach(opt => {
+      result.push(new Paragraph({
+        children: [new TextRun({ text: `    ${opt}`, size: 24 })],
+        spacing: { after: 60 },
+      }))
+    })
+    result.push(new Paragraph({ text: '', spacing: { after: 120 } }))
+  })
+
+  // Séparateur corrigé
+  result.push(new Paragraph({ text: '' }))
+  result.push(new Paragraph({
+    children: [new TextRun({
+      text: 'CORRIGÉ — à conserver par l\'enseignant',
+      bold: true, size: 20, color: GRAY_TEXT,
+    })],
+    border: { top: { style: BorderStyle.SINGLE, size: 1, color: 'CCCCCC' } },
+    spacing: { before: 160, after: 120 },
+  }))
+
+  result.push(new Paragraph({
+    children: questions.map((q, i) => new TextRun({
+      text: `${i + 1}. ${q.bonne_reponse}    `,
+      size: 20, color: GRAY_TEXT,
+    })),
+  }))
 
   return result
 }
