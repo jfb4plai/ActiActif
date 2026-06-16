@@ -189,39 +189,48 @@ JUSTIFICATION: [explication courte — pourquoi c'est vrai ou faux, ancrée dans
 Règles : les affirmations fausses ciblent une erreur fréquente liée au besoin élève. Aucun autre texte.`,
 
     texte_trous: `${base}
-Format attendu :
+Format OBLIGATOIRE — sera parsé pour séparer version élève et corrigé :
 
-[CONSIGNE EN MAJUSCULES — une ligne]
+CONSIGNE: [consigne en majuscules]
 
-[Texte avec les mots à compléter remplacés par ____]
+TEXTE:
+[texte avec les mots à compléter remplacés par ____, peut être multi-ligne]
 
-Mots à placer : [liste des mots en désordre, séparés par des virgules]
+MOTS: [liste des mots en désordre, séparés par des virgules]
 
-Les trous ciblent les concepts directement liés à l'objectif. Ne pas créer de trous sur des mots outils.`,
+CORRIGE:
+[même texte complété, avec les mots correctement placés]
+
+Règles : trous sur les concepts clés liés à l'objectif, jamais sur les mots outils.`,
 
     questions_ouvertes: `${base}
-Format attendu :
+Format OBLIGATOIRE — sera parsé pour séparer version élève et pistes enseignant :
 
-[CONSIGNE GÉNÉRALE EN MAJUSCULES si nécessaire]
+TITRE: [titre optionnel en majuscules]
 
-1. [Question]
-   Piste de réponse (pour l'enseignant) : [brève indication]
+QUESTION: [texte de la question 1]
+PISTE: [brève piste de réponse pour l'enseignant uniquement]
 
-Répète pour chaque question. Adapter le niveau de guidage à la fonction (découverte = question décomposée, évaluation = question plus ouverte).`,
+QUESTION: [texte de la question 2]
+PISTE: [piste]
+
+(répéter un bloc QUESTION/PISTE par question, ligne vide entre chaque bloc)
+
+Règles : adapter le guidage à la fonction (découverte = décomposée, évaluation = ouverte). Aucun autre texte.`,
 
     mise_en_ordre: `${base}
-Format attendu :
+Format OBLIGATOIRE — sera parsé pour séparer version élève et corrigé :
 
-[CONSIGNE EN MAJUSCULES — une ligne]
+CONSIGNE: [consigne en majuscules]
 
-Éléments à remettre dans l'ordre (présentés en désordre) :
-- [élément]
-- [élément]
-- ...
+ELEMENT: [élément 1 — liste présentée en DÉSORDRE volontaire]
+ELEMENT: [élément 2]
+ELEMENT: [élément 3]
+...
 
-Ordre correct : [numéros ou lettres séparés par des virgules]
+ORDRE: [séquence correcte, ex. : 3 → 1 → 4 → 2]
 
-Les éléments doivent former une progression logique ancrée dans le corpus (chronologie, causalité, étapes d'un procédé).`,
+Règles : progression logique ancrée dans le corpus (chronologie, causalité, étapes). Aucun autre texte.`,
 
     appariement: `${base}
 Format OBLIGATOIRE — respecté à la lettre, sera parsé automatiquement pour générer un tableau Word :
@@ -241,37 +250,36 @@ CORRIGE: [liste des associations correctes, ex. : terme1 → définition2, terme
 Règles strictes : commencer par "CONSIGNE:", une ligne vide avant chaque bloc TERME/DEFINITION, terminer par "CORRIGE:". Aucun autre texte. Les termes doivent être issus du corpus ou de l'objectif.`,
 
     resume_guide: `${base}
-Format attendu :
+Format OBLIGATOIRE — sera parsé pour séparer version élève et points attendus :
 
-[CONSIGNE EN MAJUSCULES — une ligne]
+CONSIGNE: [consigne en majuscules]
 
-Complète ce résumé en t'appuyant sur le texte :
+CADRE:
+[texte partiel à compléter — phrases amorces, crochets vides, questions guidantes, peut être multi-ligne]
 
-[Texte partiel avec des espaces à compléter indiqués par des crochets vides ou des questions guidantes]
-
-Pour l'enseignant — points attendus :
-- [point 1]
-- [point 2]
-
-Le cadre fourni doit réduire la charge cognitive : phrases amorces, structure visible, nombre de mots suggéré si pertinent.`,
-
-    production_guidee: `${base}
-Format attendu :
-
-[CONSIGNE EN MAJUSCULES — une ligne]
-
-Structure à suivre :
-1. [Étape ou paragraphe avec consigne précise]
-2. [Étape suivante]
+POINT: [point attendu pour l'enseignant — 1 par ligne]
+POINT: [point attendu 2]
 ...
 
-Ressources autorisées : [liste si pertinent selon le corpus]
+Règles : le cadre réduit la charge cognitive (amorces, structure visible). POINT: réservé à l'enseignant. Aucun autre texte.`,
 
-Pour l'enseignant — critères de réussite :
-- [critère 1]
-- [critère 2]
+    production_guidee: `${base}
+Format OBLIGATOIRE — sera parsé pour séparer version élève et critères enseignant :
 
-La structure doit scaffolder sans remplacer la production. L'élève écrit, le cadre guide.`,
+CONSIGNE: [consigne en majuscules]
+
+ETAPE: [étape 1 avec consigne précise pour l'élève]
+ETAPE: [étape 2]
+ETAPE: [étape 3]
+...
+
+RESSOURCES: [liste des ressources autorisées, ou 'aucune']
+
+CRITERE: [critère de réussite pour l'enseignant — 1 par ligne]
+CRITERE: [critère 2]
+...
+
+Règles : les ETAPE guident sans remplacer la production. CRITERE réservé à l'enseignant. Aucun autre texte.`,
   }
 
   return instructions[type] ?? base

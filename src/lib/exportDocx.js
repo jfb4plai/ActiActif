@@ -86,6 +86,16 @@ export async function exportActiviteDocx({
           ? buildVraiFauxContent(resultat)
           : typeActif === 'qcm'
           ? buildQcmContent(resultat)
+          : typeActif === 'questions_ouvertes'
+          ? buildQuestionsOuvertesContent(resultat)
+          : typeActif === 'mise_en_ordre'
+          ? buildMiseEnOrdreContent(resultat)
+          : typeActif === 'texte_trous'
+          ? buildTexteTrousContent(resultat)
+          : typeActif === 'resume_guide'
+          ? buildResumeGuideContent(resultat)
+          : typeActif === 'production_guidee'
+          ? buildProductionGuideeContent(resultat)
           : resultat.split('\n').map(line =>
               new Paragraph({
                 children: [new TextRun({ text: line || ' ', size: 24 })],
@@ -379,3 +389,312 @@ function buildQcmContent(resultat) {
 
   return result
 }
+
+// ── Helpers partagés ──────────────────────────────────────────────────────────
+
+function corrigeHeader() {
+  return new Paragraph({
+    children: [new TextRun({ text: "CORRIGÉ — à conserver par l'enseignant", bold: true, size: 20, color: GRAY_TEXT })],
+    border: { top: { style: BorderStyle.SINGLE, size: 1, color: 'CCCCCC' } },
+    spacing: { before: 200, after: 120 },
+  })
+}
+
+function fallbackLines(resultat) {
+  return resultat.split('\n').map(line =>
+    new Paragraph({ children: [new TextRun({ text: line || ' ', size: 24 })] })
+  )
+}
+
+// ── Questions ouvertes : TITRE / QUESTION / PISTE ────────────────────────────
+
+function buildQuestionsOuvertesContent(resultat) {
+  const lines = resultat.split('\n')
+  const items = []
+  let titre = null
+  let current = null
+
+  for (const line of lines) {
+    const t = line.trim()
+    if (t.startsWith('TITRE:')) titre = t.slice('TITRE:'.length).trim()
+    else if (t.startsWith('QUESTION:')) {
+      if (current) items.push(current)
+      current = { question: t.slice('QUESTION:'.length).trim(), piste: '' }
+    } else if (t.startsWith('PISTE:') && current) {
+      current.piste = t.slice('PISTE:'.length).trim()
+    }
+  }
+  if (current) items.push(current)
+  if (items.length === 0) return fallbackLines(resultat)
+
+  const result = []
+  if (titre) {
+    result.push(new Paragraph({
+      children: [new TextRun({ text: titre, bold: true, size: 26 })],
+      spacing: { after: 200 },
+    }))
+  }
+
+  items.forEach((item, i) => {
+    result.push(new Paragraph({
+      children: [new TextRun({ text: `${i + 1}.  ${item.question}`, size: 24, bold: true })],
+      spacing: { after: 80 },
+    }))
+    for (let l = 0; l < 4; l++) {
+      result.push(new Paragraph({
+        children: [new TextRun({ text: ' ', size: 24 })],
+        border: { bottom: { style: BorderStyle.SINGLE, size: 1, color: 'DDDDDD' } },
+        spacing: { after: 100 },
+      }))
+    }
+    result.push(new Paragraph({ text: '' }))
+  })
+
+  result.push(corrigeHeader())
+  items.forEach((item, i) => {
+    result.push(new Paragraph({
+      children: [
+        new TextRun({ text: `${i + 1}.  `, bold: true, size: 20, color: GRAY_TEXT }),
+        new TextRun({ text: item.piste, size: 20, color: GRAY_TEXT }),
+      ],
+      spacing: { after: 80 },
+    }))
+  })
+
+  return result
+}
+
+// ── Mise en ordre : CONSIGNE / ELEMENT / ORDRE ───────────────────────────────
+
+function buildMiseEnOrdreContent(resultat) {
+  const lines = resultat.split('\n')
+  const elements = []
+  let consigne = null
+  let ordre = null
+
+  for (const line of lines) {
+    const t = line.trim()
+    if (t.startsWith('CONSIGNE:')) consigne = t.slice('CONSIGNE:'.length).trim()
+    else if (t.startsWith('ELEMENT:')) elements.push(t.slice('ELEMENT:'.length).trim())
+    else if (t.startsWith('ORDRE:')) ordre = t.slice('ORDRE:'.length).trim()
+  }
+  if (elements.length === 0) return fallbackLines(resultat)
+
+  const labels = ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H', 'I', 'J']
+  const result = []
+
+  if (consigne) {
+    result.push(new Paragraph({
+      children: [new TextRun({ text: consigne, bold: true, size: 24 })],
+      spacing: { after: 160 },
+    }))
+  }
+
+  elements.forEach((el, i) => {
+    result.push(new Paragraph({
+      children: [new TextRun({ text: `${labels[i] ?? i + 1}.  ${el}`, size: 24 })],
+      spacing: { after: 120 },
+    }))
+  })
+
+  result.push(new Paragraph({
+    children: [new TextRun({ text: 'Ordre correct : ___  →  ___  →  ___  →  ___', size: 22, color: '888888' })],
+    spacing: { before: 160, after: 80 },
+  }))
+
+  result.push(corrigeHeader())
+  if (ordre) {
+    result.push(new Paragraph({
+      children: [new TextRun({ text: ordre, size: 20, color: GRAY_TEXT })],
+    }))
+  }
+
+  return result
+}
+
+// ── Texte à trous : CONSIGNE / TEXTE (multi-ligne) / MOTS / CORRIGE (multi-ligne) ──
+
+function buildTexteTrousContent(resultat) {
+  const lines = resultat.split('\n')
+  let consigne = null
+  const texteLines = []
+  let mots = null
+  const corrigeLines = []
+  let section = null
+
+  for (const line of lines) {
+    const t = line.trim()
+    if (t.startsWith('CONSIGNE:')) { consigne = t.slice('CONSIGNE:'.length).trim(); section = null }
+    else if (t === 'TEXTE:') { section = 'TEXTE' }
+    else if (t.startsWith('TEXTE:')) { section = 'TEXTE'; const r = t.slice('TEXTE:'.length).trim(); if (r) texteLines.push(r) }
+    else if (t.startsWith('MOTS:')) { mots = t.slice('MOTS:'.length).trim(); section = null }
+    else if (t === 'CORRIGE:') { section = 'CORRIGE' }
+    else if (t.startsWith('CORRIGE:')) { section = 'CORRIGE'; const r = t.slice('CORRIGE:'.length).trim(); if (r) corrigeLines.push(r) }
+    else if (t && section === 'TEXTE') texteLines.push(t)
+    else if (t && section === 'CORRIGE') corrigeLines.push(t)
+  }
+
+  if (!texteLines.length && !mots) return fallbackLines(resultat)
+
+  const result = []
+
+  if (consigne) {
+    result.push(new Paragraph({
+      children: [new TextRun({ text: consigne, bold: true, size: 24 })],
+      spacing: { after: 160 },
+    }))
+  }
+
+  texteLines.forEach(line => {
+    result.push(new Paragraph({
+      children: [new TextRun({ text: line, size: 24 })],
+      spacing: { after: 80 },
+    }))
+  })
+
+  if (mots) {
+    result.push(new Paragraph({ text: '' }))
+    result.push(new Paragraph({
+      children: [
+        new TextRun({ text: 'Mots à placer : ', bold: true, size: 22 }),
+        new TextRun({ text: mots, size: 22 }),
+      ],
+    }))
+  }
+
+  if (corrigeLines.length) {
+    result.push(corrigeHeader())
+    corrigeLines.forEach(line => {
+      result.push(new Paragraph({
+        children: [new TextRun({ text: line, size: 20, color: GRAY_TEXT })],
+        spacing: { after: 80 },
+      }))
+    })
+  }
+
+  return result
+}
+
+// ── Résumé guidé : CONSIGNE / CADRE (multi-ligne) / POINT ────────────────────
+
+function buildResumeGuideContent(resultat) {
+  const lines = resultat.split('\n')
+  let consigne = null
+  const cadreLines = []
+  const points = []
+  let section = null
+
+  for (const line of lines) {
+    const t = line.trim()
+    if (t.startsWith('CONSIGNE:')) { consigne = t.slice('CONSIGNE:'.length).trim(); section = null }
+    else if (t === 'CADRE:') { section = 'CADRE' }
+    else if (t.startsWith('CADRE:')) { section = 'CADRE'; const r = t.slice('CADRE:'.length).trim(); if (r) cadreLines.push(r) }
+    else if (t.startsWith('POINT:')) { section = null; points.push(t.slice('POINT:'.length).trim()) }
+    else if (t && section === 'CADRE') cadreLines.push(t)
+  }
+
+  if (!cadreLines.length) return fallbackLines(resultat)
+
+  const result = []
+
+  if (consigne) {
+    result.push(new Paragraph({
+      children: [new TextRun({ text: consigne, bold: true, size: 24 })],
+      spacing: { after: 160 },
+    }))
+  }
+
+  result.push(new Paragraph({
+    children: [new TextRun({ text: "Complète ce résumé en t'appuyant sur le texte :", italics: true, size: 22, color: GRAY_TEXT })],
+    spacing: { after: 120 },
+  }))
+
+  cadreLines.forEach(line => {
+    result.push(new Paragraph({
+      children: [new TextRun({ text: line, size: 24 })],
+      spacing: { after: 80 },
+    }))
+  })
+
+  if (points.length) {
+    result.push(corrigeHeader())
+    points.forEach((pt, i) => {
+      result.push(new Paragraph({
+        children: [
+          new TextRun({ text: `${i + 1}.  `, bold: true, size: 20, color: GRAY_TEXT }),
+          new TextRun({ text: pt, size: 20, color: GRAY_TEXT }),
+        ],
+        spacing: { after: 80 },
+      }))
+    })
+  }
+
+  return result
+}
+
+// ── Production guidée : CONSIGNE / ETAPE / RESSOURCES / CRITERE ──────────────
+
+function buildProductionGuideeContent(resultat) {
+  const lines = resultat.split('\n')
+  let consigne = null
+  const etapes = []
+  let ressources = null
+  const criteres = []
+
+  for (const line of lines) {
+    const t = line.trim()
+    if (t.startsWith('CONSIGNE:')) consigne = t.slice('CONSIGNE:'.length).trim()
+    else if (t.startsWith('ETAPE:')) etapes.push(t.slice('ETAPE:'.length).trim())
+    else if (t.startsWith('RESSOURCES:')) ressources = t.slice('RESSOURCES:'.length).trim()
+    else if (t.startsWith('CRITERE:')) criteres.push(t.slice('CRITERE:'.length).trim())
+  }
+
+  if (!etapes.length) return fallbackLines(resultat)
+
+  const result = []
+
+  if (consigne) {
+    result.push(new Paragraph({
+      children: [new TextRun({ text: consigne, bold: true, size: 24 })],
+      spacing: { after: 160 },
+    }))
+  }
+
+  result.push(new Paragraph({
+    children: [new TextRun({ text: 'Structure à suivre :', italics: true, size: 22, color: GRAY_TEXT })],
+    spacing: { after: 100 },
+  }))
+
+  etapes.forEach((et, i) => {
+    result.push(new Paragraph({
+      children: [new TextRun({ text: `${i + 1}.  ${et}`, size: 24 })],
+      spacing: { after: 120 },
+    }))
+  })
+
+  if (ressources && ressources.toLowerCase() !== 'aucune') {
+    result.push(new Paragraph({ text: '' }))
+    result.push(new Paragraph({
+      children: [
+        new TextRun({ text: 'Ressources autorisées : ', bold: true, size: 20, color: GRAY_TEXT }),
+        new TextRun({ text: ressources, size: 20, color: GRAY_TEXT }),
+      ],
+    }))
+  }
+
+  if (criteres.length) {
+    result.push(corrigeHeader())
+    criteres.forEach((c, i) => {
+      result.push(new Paragraph({
+        children: [
+          new TextRun({ text: `${i + 1}.  `, bold: true, size: 20, color: GRAY_TEXT }),
+          new TextRun({ text: c, size: 20, color: GRAY_TEXT }),
+        ],
+        spacing: { after: 80 },
+      }))
+    })
+  }
+
+  return result
+}
+
